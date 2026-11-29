@@ -74,6 +74,35 @@ jobs:
           ls -l "$D/android.jar"
           rm -rf _plat _plat.zip
 
+      - name: Embed apksigner.jar into the app
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          D=app/src/main/assets/apksigner
+          mkdir -p "$D" _bt
+          curl -L --fail --retry 3 -o _bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+          unzip -q _bt.zip -d _bt
+          J=$(find _bt -name apksigner.jar | head -n 1)
+          test -n "$J" || { echo "apksigner.jar not found in build-tools zip"; exit 1; }
+          cp "$J" "$D/apksigner.jar"
+          ls -l "$D/apksigner.jar"
+          rm -rf _bt _bt.zip
+
+      - name: Embed unluac.jar into the app
+        working-directory: ${{ env.PROJECT_DIR }}
+        continue-on-error: true
+        run: |
+          D=app/src/main/assets/unluac
+          mkdir -p "$D"
+          for U in \
+            "https://sourceforge.net/projects/unluac/files/latest/download" \
+            "https://github.com/HansWessels/unluac/releases/latest/download/unluac.jar"; do
+            rm -f "$D/unluac.jar"
+            curl -L --fail --retry 2 -o "$D/unluac.jar" "$U" || continue
+            if unzip -tq "$D/unluac.jar" >/dev/null 2>&1; then echo "unluac OK from $U"; break; fi
+            rm -f "$D/unluac.jar"
+          done
+          ls -l "$D" || true
+
       - name: Embed JDK and Gradle into the app
         if: env.EMBED_TOOLS == 'true'
         working-directory: ${{ env.PROJECT_DIR }}
@@ -202,7 +231,7 @@ jobs:
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
           ls -l "$APK"
           echo "--- главные файлы внутри APK ---"
-          unzip -l "$APK" | grep -E "AndroidManifest.xml|resources.arsc|classes[0-9]*\.dex|assets/bundled/|assets/androidjar/" || true
+          unzip -l "$APK" | grep -E "AndroidManifest.xml|resources.arsc|classes[0-9]*\.dex|assets/bundled/|assets/androidjar/|assets/apksigner/|assets/unluac/" || true
           echo "--- итого ---"
           unzip -l "$APK" | tail -n 1
           unzip -l "$APK" | grep -q "AndroidManifest.xml" || { echo "ОШИБКА: в APK нет AndroidManifest.xml"; exit 1; }
