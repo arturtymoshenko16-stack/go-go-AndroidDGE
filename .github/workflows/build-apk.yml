@@ -59,6 +59,21 @@ jobs:
           test -n "$S" || { echo "settings.gradle.kts not found"; exit 1; }
           echo "PROJECT_DIR=$(dirname "$S")" >> $GITHUB_ENV
 
+      - name: Embed android.jar (API 34) into the app
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          D=app/src/main/assets/androidjar/34
+          mkdir -p "$D" _plat
+          for U in platform-34-ext7_r02.zip platform-34_r03.zip; do
+            if curl -L --fail --retry 3 -o _plat.zip "https://dl.google.com/android/repository/$U"; then break; fi
+          done
+          unzip -q _plat.zip -d _plat
+          J=$(find _plat -name android.jar | head -n 1)
+          test -n "$J" || { echo "android.jar not found in platform zip"; exit 1; }
+          cp "$J" "$D/android.jar"
+          ls -l "$D/android.jar"
+          rm -rf _plat _plat.zip
+
       - name: Embed JDK and Gradle into the app
         if: env.EMBED_TOOLS == 'true'
         working-directory: ${{ env.PROJECT_DIR }}
@@ -187,7 +202,7 @@ jobs:
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
           ls -l "$APK"
           echo "--- главные файлы внутри APK ---"
-          unzip -l "$APK" | grep -E "AndroidManifest.xml|resources.arsc|classes[0-9]*\.dex|assets/bundled/" || true
+          unzip -l "$APK" | grep -E "AndroidManifest.xml|resources.arsc|classes[0-9]*\.dex|assets/bundled/|assets/androidjar/" || true
           echo "--- итого ---"
           unzip -l "$APK" | tail -n 1
           unzip -l "$APK" | grep -q "AndroidManifest.xml" || { echo "ОШИБКА: в APK нет AndroidManifest.xml"; exit 1; }
