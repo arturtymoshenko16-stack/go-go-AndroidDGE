@@ -87,6 +87,22 @@ jobs:
           ls -l "$D/apksigner.jar"
           rm -rf _bt _bt.zip
 
+      - name: Embed apktool.jar into the app
+        working-directory: ${{ env.PROJECT_DIR }}
+        continue-on-error: true
+        run: |
+          D=app/src/main/assets/apktool
+          mkdir -p "$D"
+          for U in \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar" \
+            "https://bitbucket.org/iBotPeaches/apktool/downloads/apktool_2.9.3.jar"; do
+            rm -f "$D/apktool.jar"
+            curl -L --fail --retry 2 -o "$D/apktool.jar" "$U" || continue
+            if unzip -tq "$D/apktool.jar" >/dev/null 2>&1; then echo "apktool OK from $U"; break; fi
+            rm -f "$D/apktool.jar"
+          done
+          ls -l "$D" || true
+
       - name: Embed unluac.jar into the app
         working-directory: ${{ env.PROJECT_DIR }}
         continue-on-error: true
