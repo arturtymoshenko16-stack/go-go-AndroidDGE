@@ -234,6 +234,13 @@ jobs:
           fi
           rm -rf _ndk
 
+      - name: Install NDK and CMake for native core
+        continue-on-error: true
+        run: |
+          SM="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SM" --licenses >/dev/null 2>&1 || true
+          "$SM" "ndk;26.1.10909125" "cmake;3.22.1" || true
+
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
@@ -247,7 +254,7 @@ jobs:
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
           ls -l "$APK"
           echo "--- главные файлы внутри APK ---"
-          unzip -l "$APK" | grep -E "AndroidManifest.xml|resources.arsc|classes[0-9]*\.dex|assets/bundled/|assets/androidjar/|assets/apksigner/|assets/unluac/" || true
+          unzip -l "$APK" | grep -E "AndroidManifest.xml|resources.arsc|classes[0-9]*\.dex|assets/bundled/|assets/androidjar/|assets/apksigner/|assets/unluac/|libterminals\.so|libaapt2\.so" || true
           echo "--- итого ---"
           unzip -l "$APK" | tail -n 1
           unzip -l "$APK" | grep -q "AndroidManifest.xml" || { echo "ОШИБКА: в APK нет AndroidManifest.xml"; exit 1; }
